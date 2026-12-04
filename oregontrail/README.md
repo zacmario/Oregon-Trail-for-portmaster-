@@ -6,6 +6,8 @@ Copy images of your two original Apple II disks (140 KB .dsk files, any file nam
 
 The first launch asks you to press each button once, then shows a test page. Press Start to play. Hold Start and X for a second during the game to run the setup again.
 
+Display: the game stretches to fill the whole screen by default. Put one word in display.txt to change it: fill (default), 43 (true Apple II 4:3 shape with side bars) or square (square pixels, smaller).
+
 Optional files (in ports/oregontrail/conf/love/oregontrail/, or directly in the game folder): speed.txt (1.0 = Apple II pace), travel_delay.txt (seconds the wagon pauses per day, 0 to 2) and music_tempo.txt (note length multiplier).
 
 ## Controls

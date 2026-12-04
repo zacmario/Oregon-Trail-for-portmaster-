@@ -21,7 +21,7 @@ local fs = {
 }
 local GX, GY, W, H = 20, 6, 320, 240
 local app, game, fatal
-local font_small, font_setup
+local font_small, font_setup, font_hint, canvas, display_mode
 local imgdata, image, ptr
 local last_ver = -1
 local BX, BM = {}, {}
@@ -79,6 +79,12 @@ function love.load()
   font_small = love.graphics.newFont(10); font_setup = love.graphics.newFont(11)
   imgdata = love.image.newImageData(280, 192)
   image = love.graphics.newImage(imgdata)
+  canvas = love.graphics.newCanvas(280 * 3, 192 * 3)                -- game drawn 3x with nearest, then scaled smoothly to the screen
+  canvas:setFilter("linear", "linear")
+  local dm = fs.read("display.txt")
+  display_mode = (os.getenv("OREGON_DISPLAY") or (dm and dm:match("%a+")) or "fill"):lower()
+  local _, wh = love.graphics.getDimensions()
+  font_hint = love.graphics.newFont(math.max(10, math.floor(wh * 0.03)))
   local okp, p = pcall(function() return imgdata:getFFIPointer() end)
   if okp and p then ptr = ffi.cast("uint8_t*", p) end
   local d = find_disks()
@@ -224,13 +230,27 @@ function love.draw()
       love.graphics.print(ln[1], 8, y); y = y + 13
     end
   else
-    if game.scr.ver ~= last_ver then render(); last_ver = game.scr.ver end
+    love.graphics.pop(); love.graphics.push()
+    if game.scr.ver ~= last_ver then
+      render(); last_ver = game.scr.ver
+      love.graphics.setCanvas(canvas); love.graphics.clear(0, 0, 0); love.graphics.setColor(1, 1, 1)
+      love.graphics.draw(image, 0, 0, 0, 3, 3); love.graphics.setCanvas()
+    end
+    local bar = math.floor(h * 0.075)                                  -- help strip under the game
+    local gx, gy, gw, gh = 0, 0, w, h - bar
+    if display_mode == "43" then                                       -- true Apple II 4:3 pixel shape
+      gw = math.min(w, gh * 4 / 3); gx = (w - gw) / 2
+    elseif display_mode == "square" then                               -- square pixels, centred
+      local sc = math.min(w / 280, gh / 192); gw, gh = 280 * sc, 192 * sc; gx = (w - gw) / 2
+    end                                                                -- "fill" (default): stretch to the whole width
     love.graphics.setColor(1, 1, 1)
-    love.graphics.draw(image, GX, GY)
+    love.graphics.draw(canvas, gx, gy, 0, gw / (280 * 3), gh / (192 * 3))
     local l1, l2 = controls.hint(game)
-    love.graphics.setFont(font_small); love.graphics.setColor(0.75, 0.75, 0.75)
-    love.graphics.print(l1, 6, GY + 192 + 4); love.graphics.print(l2, 6, GY + 192 + 18)
-    if app.error then love.graphics.setColor(1, 0.4, 0.4); love.graphics.printf(app.error, 6, 100, 308) end
+    love.graphics.setFont(font_hint); love.graphics.setColor(0.8, 0.8, 0.8)
+    local fh = font_hint:getHeight()
+    love.graphics.print(l1, 8, h - bar + math.floor((bar - 2 * fh) / 3))
+    love.graphics.print(l2, 8, h - fh - math.floor((bar - 2 * fh) / 3))
+    if app.error then love.graphics.setColor(1, 0.4, 0.4); love.graphics.printf(app.error, 6, 100, w - 12) end
   end
   love.graphics.pop()
 end
